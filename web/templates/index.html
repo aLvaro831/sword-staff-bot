@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Sword × Staff — Guild hall</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body data-user-id="{{ user.id }}" data-officer="{{ 'true' if user.officer else 'false' }}">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo.png') }}" alt="">
+      <span class="brand-text">SWORD × STAFF</span>
+    </div>
+    <nav class="nav" aria-label="Panels" id="tabs">
+      <button class="btn tab" type="button" data-panel="profile">My profile</button>
+      <button class="btn tab" type="button" data-panel="power">Power</button>
+      <button class="btn tab" type="button" data-panel="classes">Classes</button>
+      <button class="btn tab" type="button" data-panel="boss">Boss</button>
+      <button class="btn tab" type="button" data-panel="tournament">4vs4</button>
+      <button class="btn tab" type="button" data-panel="guides">Guides</button>
+      <button class="btn tab" type="button" data-panel="hall">Hall of fame</button>
+      {% if user.officer %}
+      <span class="nav-divider" aria-hidden="true"></span>
+      <span class="nav-label">Officers</span>
+      <button class="btn tab tab-officer" type="button" data-panel="applications">Applications</button>
+      <button class="btn tab tab-officer" type="button" data-panel="moderation">Moderation</button>
+      <button class="btn tab tab-officer" type="button" data-panel="welcome">Welcome</button>
+      {% endif %}
+    </nav>
+    <div class="user-chip">
+      <img src="{{ user.avatar }}" alt="">
+      <span>{{ user.name }}{% if user.officer %} <small>Officer</small>{% endif %}</span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <button class="btn btn-navy btn-small" type="submit">Log out</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="banner-wrap">
+      <svg class="star" width="24" height="24" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 L8.4 5.6 L14 7 L8.4 8.4 L7 14 L5.6 8.4 L0 7 L5.6 5.6 Z" fill="#e8c468"/></svg>
+      <div class="banner"><div><div><h1 id="bannerTitle">MY PROFILE</h1></div></div></div>
+      <svg class="star" width="24" height="24" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 L8.4 5.6 L14 7 L8.4 8.4 L7 14 L5.6 8.4 L0 7 L5.6 5.6 Z" fill="#e8c468"/></svg>
+    </div>
+
+    <!-- ============ MY PROFILE ============ -->
+    <section class="panel" id="panel-profile" data-title="MY PROFILE" hidden>
+      <div class="main stretch">
+        <section class="plaque profile-card">
+          <img class="me-avatar" id="meAvatar" alt="">
+          <div class="me-info">
+            <h2 class="me-name" id="meName"></h2>
+            <div class="me-sub" id="meSub"></div>
+            <div class="me-stats">
+              <div><span class="me-label">Power</span><strong class="c-blue" id="mePower">—</strong></div>
+              <div><span class="me-label">Guild rank</span><strong id="meRank">—</strong></div>
+              <div><span class="me-label">Level</span><strong id="meLevel">—</strong></div>
+              <div><span class="me-label">Last 7 days</span><strong id="meWeek">—</strong></div>
+              <div><span class="me-label">Last 30 days</span><strong id="meMonth">—</strong></div>
+            </div>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>UPDATE MY STATS</h2></div>
+          <div class="plaque form-box">
+            <form class="stat-form" data-field="power">
+              <label for="statPower">Power</label>
+              <div class="inline-form wide"><input class="input" id="statPower" maxlength="20" placeholder="e.g. 1.2m, 850k" autocomplete="off"><button class="btn btn-gold btn-small" type="submit">Save</button></div>
+            </form>
+            <form class="stat-form" data-field="class">
+              <label for="statClass">Class</label>
+              <div class="inline-form wide"><input class="input" id="statClass" maxlength="32" list="classOptions" autocomplete="off"><button class="btn btn-gold btn-small" type="submit">Save</button></div>
+            </form>
+            <form class="stat-form" data-field="level">
+              <label for="statLevel">Level</label>
+              <div class="inline-form wide"><input class="input" id="statLevel" maxlength="10" inputmode="numeric" autocomplete="off"><button class="btn btn-gold btn-small" type="submit">Save</button></div>
+            </form>
+            <form class="stat-form" data-field="name">
+              <label for="statName">In-game name <small>(must match your Discord name)</small></label>
+              <div class="inline-form wide"><input class="input" id="statName" maxlength="32" autocomplete="off"><button class="btn btn-gold btn-small" type="submit">Save</button></div>
+            </form>
+          </div>
+          <p class="hint-light">Changes also update the stats panel in Discord.</p>
+        </aside>
+      </div>
+      <div class="main">
+        <section class="plaque chart-box">
+          <div class="box-head"><h2 class="box-title">My power</h2></div>
+          <div class="chart-wrap short"><canvas id="meChart" aria-label="Chart of my power over time"></canvas></div>
+          <p class="hint" id="meHint"></p>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>MY ACTIVITY</h2></div>
+          <div class="plaque activity" id="meBoss"></div>
+          <div class="plaque activity" id="meTournament"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 2. POWER ============ -->
+    <section class="panel" id="panel-power" data-title="POWER HISTORY" hidden>
+      <div class="main">
+        <section class="plaque chart-box">
+          <div class="box-head">
+            <h2 class="box-title">Power over time</h2>
+            <div class="segmented" role="group" aria-label="Period">
+              <button class="btn btn-wood" type="button" data-range="30" aria-pressed="true">30 days</button>
+              <button class="btn btn-wood" type="button" data-range="90" aria-pressed="false">90 days</button>
+              <button class="btn btn-wood" type="button" data-range="0" aria-pressed="false">All</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="powerChart" aria-label="Power chart for the selected players"></canvas></div>
+          <p class="hint" id="powerHint"></p>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>PLAYERS</h2></div>
+          <input class="input" id="powerSearch" placeholder="Search player…" autocomplete="off" aria-label="Search player">
+          <div class="checklist" id="powerPlayers"></div>
+          {% if user.officer %}
+          <button class="btn btn-gold" type="button" id="powerSnapshot">Save today's snapshot</button>
+          {% endif %}
+          <p class="hint-light">The bot saves everyone's power every day and whenever someone updates it.</p>
+        </aside>
+      </div>
+      <section>
+        <div class="roof"></div>
+        <div class="board">
+          <div class="board-head"><div class="ribbon ribbon-orange"><h2>POWER RANKING</h2></div></div>
+          <div class="plaque table-box">
+            <table class="table">
+              <thead><tr><th>#</th><th>Player</th><th>Class</th><th class="num">Power</th><th class="num">Last 7 days</th></tr></thead>
+              <tbody id="powerRanking"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 3. CLASSES ============ -->
+    <section class="panel" id="panel-classes" data-title="CLASS DISTRIBUTION" hidden>
+      <div class="main">
+        <section class="plaque chart-box">
+          <div class="box-head"><h2 class="box-title">Guild breakdown</h2><span class="box-sub" id="classTotal"></span></div>
+          <div class="chart-wrap short"><canvas id="classChart" aria-label="Chart of players per class"></canvas></div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>NO CLASS</h2></div>
+          <p class="hint-light">Members who haven't set their class in the stats panel yet.</p>
+          <ul class="log" id="classMissing"></ul>
+        </aside>
+      </div>
+      <div class="class-grid" id="classCards"></div>
+    </section>
+
+    <!-- ============ BOSS ============ -->
+    <section class="panel" id="panel-boss" data-title="GUILD BOSS" hidden>
+      {% if user.officer %}
+      <div class="notice plaque" id="bossNotice" hidden>There's no boss panel in Discord yet. Type <code>!setupboss</code> in the boss channel to create it (reminders are sent there).</div>
+      {% endif %}
+      <p class="hint-light center" id="bossIntro"></p>
+      <div class="slot-grid" id="slotGrid"></div>
+      {% if user.officer %}
+      <div class="plaque settings-bar officer-bar">
+        <span class="officer-tag">Officers</span>
+        <label for="bossReminder">Remind</label>
+        <input class="input small" id="bossReminder" type="number" min="1" max="180">
+        <span>minutes before</span>
+        <span class="muted-ink" id="bossTz"></span>
+        <button class="btn btn-gold" type="button" id="bossSave">Save times</button>
+      </div>
+      <form class="plaque settings-bar officer-bar" id="bossAddForm">
+        <span class="officer-tag">Officers</span>
+        <label for="bossWho">Sign up</label>
+        <input class="input" id="bossWho" list="memberOptions" autocomplete="off" required placeholder="Type their name…">
+        <label for="bossSlot">to</label>
+        <select class="input" id="bossSlot"></select>
+        <button class="btn btn-gold" type="submit">Sign up</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <!-- ============ 4V4 TOURNAMENT ============ -->
+    <section class="panel" id="panel-tournament" data-title="4V4 TOURNAMENT" hidden>
+      {% if user.officer %}
+      <div class="notice plaque" id="tournamentNotice" hidden>There's no signup panel in Discord yet. Type <code>!setup4v4</code> in the tournament channel to create it.</div>
+      {% endif %}
+      <p class="hint-light center">Sign up, then either <strong>create a team and invite friends</strong> from the sign-up list, or wait to be placed in a balanced team.</p>
+      <div class="main">
+        <section>
+          <div class="roof"></div>
+          <div class="board">
+            <div class="board-head">
+              <div class="ribbon ribbon-orange"><h2>TEAMS</h2></div>
+              {% if user.officer %}
+              <div class="actions">
+                <button class="btn btn-gold" type="button" id="teamsGenerate">Generate final teams</button>
+                <button class="btn btn-green" type="button" id="teamsPublish">Post to Discord</button>
+              </div>
+              {% endif %}
+            </div>
+            <h3 class="board-sub">Player-made teams</h3>
+            <div class="team-grid" id="customGrid"></div>
+            <h3 class="board-sub">Final teams</h3>
+            <div class="team-grid" id="teamGrid"></div>
+            <div class="plaque reserves" id="reserveBox" hidden></div>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>SIGN-UPS</h2></div>
+          <div id="myJoinBox"></div>
+          <div id="myTeamBox"></div>
+          <p class="hint-light" id="signupCount"></p>
+          {% if user.officer %}
+          <form class="plaque form-box" id="signupAddForm">
+            <label for="signupWho">Sign someone up <small>(officers)</small></label>
+            <input class="input" id="signupWho" list="memberOptions" autocomplete="off" required placeholder="Type their name…">
+            <button class="btn btn-gold" type="submit">Sign up</button>
+          </form>
+          {% endif %}
+          <ul class="list compact" id="signupList"></ul>
+          {% if user.officer %}
+          <button class="btn btn-red" type="button" id="tournamentReset">Start a new tournament</button>
+          <p class="hint-light">Deletes all teams (player-made and final) and the reserves. Everyone stays signed up.</p>
+          <button class="btn btn-wood btn-small" type="button" id="signupsClear">Also remove all sign-ups</button>
+          {% endif %}
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ GUIDES ============ -->
+    <section class="panel" id="panel-guides" data-title="GUIDES" hidden>
+      <div class="guide-filters" id="guideFilters" role="group" aria-label="Categories"></div>
+      <div class="guide-grid" id="guideGrid"></div>
+      {% if user.officer %}
+      <section>
+        <div class="roof"></div>
+        <div class="board">
+          <div class="board-head"><div class="ribbon ribbon-orange"><h2>ADD A GUIDE</h2></div><span class="refresh-note">Officers</span></div>
+          <form class="plaque form-box big guide-form" id="guideForm">
+            <div class="two-cols">
+              <div><label for="guideTitle">Title</label><input class="input" id="guideTitle" maxlength="100" required></div>
+              <div><label for="guideCategory">Category</label><input class="input" id="guideCategory" maxlength="40" list="guideCategories" placeholder="e.g. Relics, Classes, Dawnium"></div>
+            </div>
+            <label for="guideBody">Text <small>(optional)</small></label>
+            <textarea class="input textarea" id="guideBody" maxlength="5000" rows="4"></textarea>
+            <label for="guideImage">Image <small>(optional, PNG / JPG / WEBP / GIF, 5 MB max)</small></label>
+            <input class="input file" id="guideImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <button class="btn btn-gold" type="submit">Publish guide</button>
+          </form>
+        </div>
+      </section>
+      <datalist id="guideCategories"></datalist>
+      {% endif %}
+      <dialog class="guide-dialog" id="guideDialog">
+        <div class="plaque dialog-inner">
+          <div class="box-head"><h2 class="box-title" id="dialogTitle"></h2><button class="btn btn-wood btn-small" type="button" id="dialogClose">Close</button></div>
+          <div class="dialog-meta" id="dialogMeta"></div>
+          <img class="dialog-img" id="dialogImg" alt="">
+          <p class="dialog-body" id="dialogBody"></p>
+        </div>
+      </dialog>
+    </section>
+
+    <!-- ============ HALL OF FAME ============ -->
+    <section class="panel" id="panel-hall" data-title="HALL OF FAME" hidden>
+      <div class="hall-grid" id="hallAuto"></div>
+      <div class="main">
+        <section>
+          <div class="roof"></div>
+          <div class="board">
+            <div class="board-head"><div class="ribbon ribbon-orange"><h2>4V4 CHAMPIONS</h2></div></div>
+            <ul class="list" id="hallChampions"></ul>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>SPECIAL AWARDS</h2></div>
+          <ul class="list compact" id="hallAwards"></ul>
+          {% if user.officer %}
+          <form class="plaque form-box" id="awardForm">
+            <label for="awardTitle">Award <small>(officers)</small></label>
+            <input class="input" id="awardTitle" maxlength="80" required placeholder="e.g. MVP of the month">
+            <label for="awardWho">Given to</label>
+            <input class="input" id="awardWho" list="memberOptions" autocomplete="off" required placeholder="Type their name…">
+            <label for="awardNote">Why <small>(optional)</small></label>
+            <input class="input" id="awardNote" maxlength="200">
+            <button class="btn btn-gold" type="submit">Give award</button>
+          </form>
+          {% endif %}
+        </aside>
+      </div>
+    </section>
+
+    {% if user.officer %}
+    <!-- ============ OFFICERS: APPLICATIONS ============ -->
+    <section class="panel" id="panel-applications" data-title="GUILD APPLICATIONS" hidden>
+      <div class="stats">
+        <div class="plaque stat"><div class="stat-num c-blue" id="statQueue">–</div><div class="stat-label">In the queue</div></div>
+        <div class="plaque stat"><div class="stat-num c-green" id="statAccepted">0</div><div class="stat-label">Accepted<small>since you opened this page</small></div></div>
+        <div class="plaque stat"><div class="stat-num c-red" id="statRejected">0</div><div class="stat-label">Rejected<small>since you opened this page</small></div></div>
+      </div>
+      <div class="main">
+        <section>
+          <div class="roof"></div>
+          <div class="board">
+            <div class="board-head">
+              <div class="ribbon ribbon-orange"><h2>WAITING QUEUE</h2></div>
+              <span class="refresh-note" id="queueNote" aria-live="polite">Loading…</span>
+            </div>
+            <ol class="list" id="queueList"></ol>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>ADD TO QUEUE</h2></div>
+          <form class="plaque form-box" id="queueAddForm">
+            <label for="queueAddName">Player name</label>
+            <input class="input" id="queueAddName" maxlength="64" autocomplete="off" required>
+            <button class="btn btn-gold" type="submit">Add</button>
+          </form>
+          <h3>Latest decisions</h3>
+          <ul class="log" id="queueLog"><li class="muted">You haven't accepted or rejected anyone yet.</li></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ OFFICERS: MODERATION ============ -->
+    <section class="panel" id="panel-moderation" data-title="MODERATION" hidden>
+      <div class="main">
+        <section>
+          <div class="roof"></div>
+          <div class="board">
+            <div class="board-head">
+              <div class="ribbon ribbon-orange"><h2>ACTIVE MUTES</h2></div>
+              <span class="refresh-note" id="muteNote"></span>
+            </div>
+            <ul class="list" id="muteList"></ul>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>MUTE</h2></div>
+          <form class="plaque form-box" id="muteForm">
+            <label for="muteWho">Member</label>
+            <input class="input" id="muteWho" list="memberOptions" autocomplete="off" required placeholder="Type their name…">
+            <label for="muteMinutes">Duration</label>
+            <select class="input" id="muteMinutes">
+              <option value="10">10 minutes</option>
+              <option value="60" selected>1 hour</option>
+              <option value="360">6 hours</option>
+              <option value="1440">1 day</option>
+              <option value="10080">7 days</option>
+              <option value="40320">28 days (max)</option>
+            </select>
+            <label for="muteReason">Reason (optional)</label>
+            <input class="input" id="muteReason" maxlength="200" autocomplete="off">
+            <button class="btn btn-red" type="submit">Mute</button>
+          </form>
+          <h3>Recent history</h3>
+          <ul class="log" id="modLog"></ul>
+        </aside>
+      </div>
+      <div class="main">
+        <section>
+          <div class="roof"></div>
+          <div class="board">
+            <div class="board-head">
+              <div class="ribbon ribbon-orange"><h2>LEFT THE GUILD</h2></div>
+              <span class="refresh-note" id="formerNote"></span>
+            </div>
+            <p class="board-text">People who left the guild are hidden everywhere (rankings, classes, stats panel) and removed from the boss, the 4vs4 and the power history. People who leave the Discord server are cleaned up automatically.</p>
+            <ul class="list" id="formerList"></ul>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>REMOVE A MEMBER</h2></div>
+          <form class="plaque form-box" id="formerForm">
+            <label for="formerWho">Member who left the guild <small>(still in Discord)</small></label>
+            <input class="input" id="formerWho" list="memberOptions" autocomplete="off" required placeholder="Type their name…">
+            <label for="formerReason">Reason <small>(optional)</small></label>
+            <input class="input" id="formerReason" maxlength="200" autocomplete="off">
+            <button class="btn btn-red" type="submit">Remove from guild data</button>
+          </form>
+          <div class="plaque form-box" id="cleanupBox">
+            <label>Clean up people who left Discord</label>
+            <p class="form-note" id="cleanupText"></p>
+            <button class="btn btn-gold" type="button" id="cleanupBtn">Clean up now</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ OFFICERS: WELCOME ============ -->
+    <section class="panel" id="panel-welcome" data-title="NICKNAMES &amp; WELCOME" hidden>
+      <div class="main">
+        <section class="plaque form-box big">
+          <h2 class="box-title">Welcome message</h2>
+          <p class="hint">Posted in <strong id="welcomeChannel"></strong> when someone joins, together with the nickname button. Write <code>{user}</code> where you want the person to be mentioned.</p>
+          <label for="welcomeText" class="sr-only">Welcome message</label>
+          <textarea class="input textarea" id="welcomeText" maxlength="1500" rows="4"></textarea>
+          <div class="discord-preview" aria-label="Preview">
+            <div class="dp-name">Sword</div>
+            <div class="dp-text" id="welcomePreview"></div>
+            <div class="dp-button">Set my nickname</div>
+          </div>
+          <button class="btn btn-gold" type="button" id="welcomeSave">Save message</button>
+        </section>
+        <aside class="side">
+          <div class="ribbon ribbon-blue"><h2>NO NICKNAME</h2></div>
+          <p class="hint-light">Members without a server nickname. You can set one for them here.</p>
+          <ul class="list compact stacked" id="noNickList"></ul>
+        </aside>
+      </div>
+      <section>
+        <div class="roof"></div>
+        <div class="board">
+          <div class="board-head"><div class="ribbon ribbon-orange"><h2>RECENT JOINS</h2></div></div>
+          <ul class="list" id="joinList"></ul>
+        </div>
+      </section>
+    </section>
+
+    {% endif %}
+  </main>
+
+  <datalist id="memberOptions"></datalist>
+  <datalist id="classOptions"><option value="Knight"><option value="Duelist"><option value="Sorcerer"><option value="Sage"></datalist>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
