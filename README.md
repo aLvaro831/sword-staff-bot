@@ -42,4 +42,4 @@ Si ejecutas los dos en contenedores, ponlos en la misma red de Docker y usa el n
 
 ## Sobre este repositorio
 
-Es la versión pública del proyecto. La que está en producción vive en un repositorio privado.
+Es la versión pública del proyecto. El bot se despliega desde un repositorio privado. La web estuvo publicada para la guild hasta diciembre de 2026; ahora no está en línea, pero su código completo está en `web/`.
